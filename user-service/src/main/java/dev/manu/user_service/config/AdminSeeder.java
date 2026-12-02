@@ -1,8 +1,8 @@
-package dev.manu.food_delivery_app.config;
+package dev.manu.user_service.config;
 
-import dev.manu.food_delivery_app.entity.User;
-import dev.manu.food_delivery_app.enums.Role;
-import dev.manu.food_delivery_app.repository.UserRepository;
+import dev.manu.user_service.entity.User;
+import dev.manu.user_service.enums.Role;
+import dev.manu.user_service.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
