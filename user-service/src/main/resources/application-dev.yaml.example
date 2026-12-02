@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/user_service
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:changeme}
+
+app:
+  jwt:
+    secret: "replace-with-48-byte-base64-secret"
+
+  admin:
+    email: admin@gmail.com
+    password: ${ADMIN_PASSWORD:changeme}
+    phone: "9876543200"

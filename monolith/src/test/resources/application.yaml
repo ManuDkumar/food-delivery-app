@@ -15,7 +15,7 @@ spring:
 
 app:
   jwt:
-    secret: "orenu-nava-monkey-d-luffy-kaizokoni-naru-odukuda"
+    secret: "test-only-secret-0123456789-0123456789-0123456789"
   service:
     restaurant:
       base-url: http://localhost:8091
