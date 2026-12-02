@@ -3,11 +3,8 @@ package dev.manu.food_delivery_app.service;
 import dev.manu.food_delivery_app.dto.restaurant.PublicRestaurantResponse;
 import dev.manu.food_delivery_app.dto.restaurant.RestaurantUpdateRequest;
 import dev.manu.food_delivery_app.entity.Restaurant;
-import dev.manu.food_delivery_app.entity.User;
 import dev.manu.food_delivery_app.enums.RestaurantStatus;
-import dev.manu.food_delivery_app.enums.Role;
 import dev.manu.food_delivery_app.repository.RestaurantRepository;
-import dev.manu.food_delivery_app.repository.UserRepository;
 import dev.manu.food_delivery_app.security.CurrentUser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +17,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,15 +29,12 @@ import static org.mockito.Mockito.when;
 public class RestaurantServiceTest {
     @Mock
     private RestaurantRepository restaurantRepository;
-    @Mock
-    private UserRepository userRepository;
     @InjectMocks
     private RestaurantService restaurantService;
 
     /** Simulates exactly what JwtAuthFilter puts into the SecurityContext. */
-    private void loginAs(User u) {
-        CurrentUser principal = new CurrentUser(u.getId(), u.getEmail(), u.
-                getName(), u.getRole().name());
+    private void loginAs(UUID userId, String role) {
+        CurrentUser principal = new CurrentUser(userId, "user@test.com", "Someone", role);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, List.of()));
     }
@@ -50,17 +43,15 @@ public class RestaurantServiceTest {
         SecurityContextHolder.clearContext();
     }
 
-    private User user(String email, Role role) {
-        return User.builder().email(email).role(role).createdAt(new Date()).id(UUID.randomUUID()).build();
-    }
-
     private Restaurant restaurant(RestaurantStatus
                                           status) {
         return Restaurant.builder()
                 .id(UUID.randomUUID())
                 .name("Test Restaurant")
                 .address("Test Street 1")
-                .owner(user("owner@Test.com", Role.RESTAURANT_OWNER))
+                .ownerId(UUID.randomUUID())
+                .ownerName("Owner")
+                .ownerEmail("owner@test.com")
                 .status(status)
                 .build();
     }
@@ -78,14 +69,12 @@ public class RestaurantServiceTest {
     }
     @Test
     void updateRestaurant_notOwner_throw403() {
-        User notOwner = user("customer@test.com", Role.CUSTOMER);
         Restaurant restaurant = restaurant(RestaurantStatus.OPEN);
         RestaurantUpdateRequest request = new RestaurantUpdateRequest(restaurant.getName(), null, restaurant.getAddress(), "95957685");
 
-        loginAs(notOwner);
+        UUID notOwnerId = UUID.randomUUID();
+        loginAs(notOwnerId, "CUSTOMER");
         when(restaurantRepository.findById(restaurant.getId())).thenReturn(Optional.of(restaurant));
-        when(userRepository.findById(notOwner.getId())).thenReturn(Optional.of(notOwner));
-
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> restaurantService.updateRestaurant(restaurant.getId(), request));
         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
@@ -96,10 +85,9 @@ public class RestaurantServiceTest {
 
         Restaurant restaurant = restaurant(RestaurantStatus.OPEN);
         RestaurantUpdateRequest request = new RestaurantUpdateRequest("New Name", null, restaurant.getAddress(), null);
-        loginAs(restaurant.getOwner());
+        loginAs(restaurant.getOwnerId(), "RESTAURANT_OWNER");
 
         when(restaurantRepository.findById(restaurant.getId())).thenReturn(Optional.of(restaurant));
-        when(userRepository.findById(restaurant.getOwner().getId())).thenReturn(Optional.of(restaurant.getOwner()));
         when(restaurantRepository.saveAndFlush(restaurant)).thenAnswer(i -> i.getArgument(0));
 
         PublicRestaurantResponse result = restaurantService.updateRestaurant(restaurant.getId(), request);
@@ -107,5 +95,19 @@ public class RestaurantServiceTest {
         assertThat(result.restaurantName()).isEqualTo("New Name");
         assertThat(result.address()).isEqualTo(restaurant.getAddress());
         assertThat(result.status()).isEqualTo(RestaurantStatus.OPEN);
+    }
+
+    @Test
+    void updateRestaurant_adminCanEdit() {
+        Restaurant restaurant = restaurant(RestaurantStatus.OPEN);
+        RestaurantUpdateRequest request = new RestaurantUpdateRequest(
+                "Admin Renamed", null, restaurant.getAddress(), null);
+        loginAs(UUID.randomUUID(), "ADMIN");
+        when(restaurantRepository.findById(restaurant.getId())).thenReturn(Optional.of(restaurant));
+        when(restaurantRepository.saveAndFlush(restaurant)).thenAnswer(i -> i.getArgument(0));
+
+        PublicRestaurantResponse result = restaurantService.updateRestaurant(restaurant.getId(), request);
+
+        assertThat(result.restaurantName()).isEqualTo("Admin Renamed");
     }
 }

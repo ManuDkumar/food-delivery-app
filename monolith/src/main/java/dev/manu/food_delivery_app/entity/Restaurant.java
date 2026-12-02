@@ -42,9 +42,17 @@ public class Restaurant {
     @Builder.Default
     private RestaurantStatus status = RestaurantStatus.CLOSED;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "owner_id", nullable = false)
-    private User owner;
+    @Column(name = "owner_id", nullable = false)
+    private UUID ownerId;
+
+    @Column(name = "owner_name", nullable = false)
+    private String ownerName;
+
+    @Column(name = "owner_email", nullable = false)
+    private String ownerEmail;
+
+    @Column(name = "owner_phone")
+    private String ownerPhone;
 
     @Column(name = "created_at", nullable = false)
     private Date createdAt;

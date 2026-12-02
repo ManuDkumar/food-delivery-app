@@ -4,11 +4,8 @@ import dev.manu.food_delivery_app.dto.restaurant.PublicRestaurantResponse;
 import dev.manu.food_delivery_app.dto.restaurant.RestaurantCreateRequest;
 import dev.manu.food_delivery_app.dto.restaurant.RestaurantUpdateRequest;
 import dev.manu.food_delivery_app.entity.Restaurant;
-import dev.manu.food_delivery_app.entity.User;
 import dev.manu.food_delivery_app.enums.RestaurantStatus;
-import dev.manu.food_delivery_app.enums.Role;
 import dev.manu.food_delivery_app.repository.RestaurantRepository;
-import dev.manu.food_delivery_app.repository.UserRepository;
 import dev.manu.food_delivery_app.security.CurrentUser;
 import lombok.AllArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -28,7 +25,6 @@ import java.util.UUID;
 public class RestaurantService {
 
     private final RestaurantRepository restaurantRepository;
-    private final UserRepository userRepository;
 
     @Cacheable("restaurants")
     @Transactional(readOnly = true)
@@ -42,9 +38,7 @@ public class RestaurantService {
 
     @Transactional(readOnly = true)
     public List<PublicRestaurantResponse> getMine() {
-
-        User user = getUser();
-        return restaurantRepository.findByOwner(user).stream()
+        return restaurantRepository.findByOwnerId(CurrentUser.get().userId()).stream()
                 .map(
                         r -> getPublicRestaurantResponse(r)
                 ).toList();
@@ -60,11 +54,13 @@ public class RestaurantService {
     @CacheEvict(value = "restaurants", allEntries = true)
     @Transactional
     public PublicRestaurantResponse createRestaurant(RestaurantCreateRequest restaurantCreateRequest) {
-        User user = getUser();
+        CurrentUser user = CurrentUser.get();
 
         Restaurant restaurant = Restaurant.builder()
                 .name(restaurantCreateRequest.name())
-                .owner(user)
+                .ownerId(user.userId())
+                .ownerName(user.name())
+                .ownerEmail(user.email())
                 .phone(restaurantCreateRequest.phone())
                 .address(restaurantCreateRequest.address())
                 .description(restaurantCreateRequest.description())
@@ -147,11 +143,6 @@ public class RestaurantService {
         return ResponseEntity.noContent().build();
     }
 
-    private User getUser() {
-        return userRepository.findById(CurrentUser.get().userId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown User"));
-    }
-
     private PublicRestaurantResponse getPublicRestaurantResponse(Restaurant restaurant) {
         return new PublicRestaurantResponse(
                 restaurant.getId(),
@@ -176,11 +167,9 @@ public class RestaurantService {
     }
 
     private void assertOwnerOrAdmin(Restaurant restaurant) {
-        User user = getUser();
-        boolean allowed = restaurant.getOwner().getId().equals(user.getId()) ||
-                user.getRole() == Role.ADMIN;
+        CurrentUser user = CurrentUser.get();
 
-        if (!allowed) {
+        if (!user.owns(restaurant.getOwnerId()) && !user.isAdmin()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "You are not allowed to perform this action.");
         }

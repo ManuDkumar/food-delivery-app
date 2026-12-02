@@ -7,7 +7,6 @@ import dev.manu.food_delivery_app.dto.order.OrderStatusUpdateRequest;
 import dev.manu.food_delivery_app.entity.*;
 import dev.manu.food_delivery_app.enums.OrderStatus;
 import dev.manu.food_delivery_app.enums.RestaurantStatus;
-import dev.manu.food_delivery_app.enums.Role;
 import dev.manu.food_delivery_app.repository.CartItemRepository;
 import dev.manu.food_delivery_app.repository.OrderItemRepository;
 import dev.manu.food_delivery_app.repository.OrderRepository;
@@ -56,14 +55,6 @@ public class OrderServiceTest {
         return principal;
     }
 
-    private User user(String email, Role role) {
-        return User.builder()
-                .email(email)
-                .role(role)
-                .createdAt(new Date())
-                .id(UUID.randomUUID())
-                .build();
-    }
     private MenuItem menuItem(
            Restaurant restaurant, BigDecimal price, boolean active, boolean available) {
         return MenuItem.builder()
@@ -90,7 +81,7 @@ public class OrderServiceTest {
                 .id(UUID.randomUUID())
                 .name("Test Restaurant")
                 .address("Test Street 1")
-                .owner(user("Owner@Test.com", Role.RESTAURANT_OWNER))
+                .ownerId(UUID.randomUUID())
                 .status(status)
                 .build();
     }
@@ -223,7 +214,7 @@ public class OrderServiceTest {
     @Test
     void updateOrderStatus_invalidTransaction_throws409() {
         Restaurant restaurant = restaurant(RestaurantStatus.OPEN);
-        login(restaurant.getOwner().getId());
+        login(restaurant.getOwnerId());
         Order order = order(UUID.randomUUID(), restaurant, OrderStatus.PLACED);
         OrderStatusUpdateRequest request = new OrderStatusUpdateRequest(OrderStatus.OUT_FOR_DELIVERY);
 

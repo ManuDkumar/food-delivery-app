@@ -17,7 +17,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<Order> findMyOrders(@Param("customerId") UUID customerId, Pageable pageable);
 
     // owner order list: paged, to-one fetch joins only (collection fetch + Pageable would paginate in memory)
-    @Query("SELECT o FROM Order o JOIN FETCH o.restaurant WHERE o.restaurant.owner.id = :ownerId")
+    @Query("SELECT o FROM Order o JOIN FETCH o.restaurant WHERE o.restaurant.ownerId = :ownerId")
     Page<Order> findOwnerOrders(@Param("ownerId") UUID ownerId, Pageable pageable);
 
     // admin order list: needs customer + restaurant (to-one) but NO items -> single query, no items round-trip

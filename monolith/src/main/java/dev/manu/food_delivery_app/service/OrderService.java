@@ -186,7 +186,7 @@ public class OrderService {
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found")
         );
 
-        if (!order.getRestaurant().getOwner().getId().equals(CurrentUser.get().userId())) {
+        if (!order.getRestaurant().getOwnerId().equals(CurrentUser.get().userId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
         }
 

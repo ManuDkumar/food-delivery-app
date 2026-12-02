@@ -29,10 +29,10 @@ public class AdminService {
                 restaurant.getAddress(),
                 restaurant.getPhone(),
                 restaurant.getStatus(),
-                restaurant.getOwner().getId(),
-                restaurant.getOwner().getName(),
-                restaurant.getOwner().getEmail(),
-                restaurant.getOwner().getPhone(),
+                restaurant.getOwnerId(),
+                restaurant.getOwnerName(),
+                restaurant.getOwnerEmail(),
+                restaurant.getOwnerPhone(),
                 restaurant.getCreatedAt(),
                 restaurant.getUpdatedAt()
         );

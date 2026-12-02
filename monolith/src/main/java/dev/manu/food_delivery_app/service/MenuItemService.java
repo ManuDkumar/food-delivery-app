@@ -5,12 +5,9 @@ import dev.manu.food_delivery_app.dto.menu.MenuItemResponse;
 import dev.manu.food_delivery_app.dto.menu.MenuItemUpdateRequest;
 import dev.manu.food_delivery_app.entity.MenuItem;
 import dev.manu.food_delivery_app.entity.Restaurant;
-import dev.manu.food_delivery_app.entity.User;
 import dev.manu.food_delivery_app.enums.RestaurantStatus;
-import dev.manu.food_delivery_app.enums.Role;
 import dev.manu.food_delivery_app.repository.MenuItemRepository;
 import dev.manu.food_delivery_app.repository.RestaurantRepository;
-import dev.manu.food_delivery_app.repository.UserRepository;
 import dev.manu.food_delivery_app.security.CurrentUser;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,7 +24,6 @@ public class MenuItemService {
 
     private final MenuItemRepository menuItemRepository;
     private final RestaurantRepository restaurantRepository;
-    private final UserRepository userRepository;
 
     // helper functions
     private MenuItem getMenuItemOrThrow(UUID id){
@@ -49,12 +45,6 @@ public class MenuItemService {
         );
     }
 
-    private User getUser() {
-        return userRepository.findById(CurrentUser.get().userId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown User"));
-    }
-
-
     private Restaurant getRestaurantOrThrow(UUID id) {
         Restaurant restaurant = restaurantRepository.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND,  "Restaurant not found")
@@ -66,11 +56,9 @@ public class MenuItemService {
     }
 
     private void assertOwnerOrAdmin(Restaurant restaurant) {
-        User user = getUser();
-        boolean allowed = restaurant.getOwner().getId().equals(user.getId()) ||
-                user.getRole() == Role.ADMIN;
+        CurrentUser user = CurrentUser.get();
 
-        if (!allowed) {
+        if (!user.owns(restaurant.getOwnerId()) && !user.isAdmin()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "You are not allowed to perform this action.");
         }

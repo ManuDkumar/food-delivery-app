@@ -29,4 +29,12 @@ public record CurrentUser(UUID userId, String email, String name, String role) {
         }
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
     }
+
+    public boolean isAdmin() {
+        return "ADMIN".equals(this.role);
+    }
+
+    public boolean owns(UUID ownerId) {
+        return userId.equals(ownerId);
+    }
 }
