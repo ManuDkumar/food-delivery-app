@@ -1,5 +1,6 @@
 package dev.manu.restaurant_service.controller;
 
+import dev.manu.restaurant_service.dto.menu.MenuItemLookupResponse;
 import dev.manu.restaurant_service.dto.menu.MenuItemRequest;
 import dev.manu.restaurant_service.dto.menu.MenuItemResponse;
 import dev.manu.restaurant_service.dto.menu.MenuItemUpdateRequest;
@@ -37,6 +38,11 @@ public class MenuItemController {
     public MenuItemResponse updateMenuItem(
             @Valid @RequestBody MenuItemUpdateRequest request, @PathVariable UUID itemId) {
         return menuItemService.updateMenuItem(itemId, request);
+    }
+
+    @GetMapping("/menu/{itemId}")
+    public MenuItemLookupResponse getMenuItem(@PathVariable UUID itemId) {
+        return  menuItemService.getMenuItemLookup(itemId);
     }
 
     @PatchMapping("/menu/{itemId}/availability")

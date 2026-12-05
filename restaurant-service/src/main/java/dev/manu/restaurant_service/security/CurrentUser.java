@@ -8,10 +8,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
-public record CurrentUser(UUID userId, String email, String role) {
+public record CurrentUser(UUID userId, String email, String name, String role) {
 
     public static CurrentUser from(Claims claims) {
         String userId = claims.get("userId", String.class);
+        String name = claims.get("name", String.class);
         String role = claims.get("role", String.class);
 
         if (userId == null || role == null) {
@@ -20,6 +21,7 @@ public record CurrentUser(UUID userId, String email, String role) {
         return new CurrentUser(
                 UUID.fromString(userId),
                 claims.getSubject(),
+                name != null ? name : claims.getSubject(),
                 role
         );
     }

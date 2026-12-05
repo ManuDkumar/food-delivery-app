@@ -22,7 +22,8 @@ public class SecurityConfig {
     public SecurityFilterChain filter(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(configurer ->
                 configurer.requestMatchers("/ping", "/error", "/actuator/health", "/actuator/metrics/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/restaurants/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/restaurants/**", "/api/v1/menu/**").permitAll()
+                        .requestMatchers("/internal/**").permitAll()
                         .anyRequest().authenticated());
 
         http.csrf(csrf -> csrf.disable());

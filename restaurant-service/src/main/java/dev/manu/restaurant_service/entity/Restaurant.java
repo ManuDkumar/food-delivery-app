@@ -45,6 +45,15 @@ public class Restaurant {
     @Column(name = "owner_id", nullable = false)
     private UUID ownerId;
 
+    @Column(name = "owner_name")
+    private String ownerName;
+
+    @Column(name = "owner_email")
+    private String ownerEmail;
+
+    @Column(name = "owner_phone")
+    private String ownerPhone;
+
     @Column(name = "created_at", nullable = false)
     private Date createdAt;
 

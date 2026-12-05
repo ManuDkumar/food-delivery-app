@@ -1,5 +1,6 @@
 package dev.manu.restaurant_service.service;
 
+import dev.manu.restaurant_service.dto.menu.MenuItemLookupResponse;
 import dev.manu.restaurant_service.dto.menu.MenuItemRequest;
 import dev.manu.restaurant_service.dto.menu.MenuItemResponse;
 import dev.manu.restaurant_service.dto.menu.MenuItemUpdateRequest;
@@ -71,8 +72,27 @@ public class MenuItemService {
     public List<MenuItemResponse> getMenuItems(UUID restaurantId) {
         Restaurant restaurant = getRestaurantOrThrow(restaurantId);
 
+        return getActiveMenuItems(restaurant);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MenuItemResponse> getActiveMenuItems(Restaurant restaurant) {
         return menuItemRepository.findByRestaurantAndActiveTrueOrderByCreatedAtDesc(restaurant)
                 .stream().map(this::convertToMenuItemResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MenuItemLookupResponse getMenuItemLookup(UUID itemId) {
+        MenuItem item = menuItemRepository.findById(itemId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,  "MenuItem not found"));
+        return new MenuItemLookupResponse(
+                item.getId(),
+                item.getRestaurant().getId(),
+                item.getName(),
+                item.getPrice(),
+                item.isAvailable(),
+                item.isActive()
+        );
     }
 
     @Transactional

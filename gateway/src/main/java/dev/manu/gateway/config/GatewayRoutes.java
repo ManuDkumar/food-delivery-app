@@ -22,7 +22,8 @@ public class GatewayRoutes {
                         .path("/api/v1/admin/users", "/api/v1/admin/users/**")
                         .uri(user))
                 .route("restaurant-service", r -> r
-                        .path("/api/v1/restaurants/**", "/api/v1/menu/**")
+                        .path("/api/v1/restaurants/**", "/api/v1/menu/**",
+                                "/api/v1/admin/restaurants", "/api/v1/admin/restaurants/**")
                         .uri(restaurant))
                 .route("monolith", r -> r
                         .path("/api/v1/**")

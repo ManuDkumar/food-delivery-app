@@ -1,5 +1,7 @@
 package dev.manu.restaurant_service.service;
 
+import dev.manu.restaurant_service.dto.internal.InternalRestaurantResponse;
+import dev.manu.restaurant_service.dto.restaurant.AdminRestaurantResponse;
 import dev.manu.restaurant_service.dto.restaurant.PublicRestaurantResponse;
 import dev.manu.restaurant_service.dto.restaurant.RestaurantCreateRequest;
 import dev.manu.restaurant_service.dto.restaurant.RestaurantUpdateRequest;
@@ -25,6 +27,7 @@ import java.util.UUID;
 public class RestaurantService {
 
     private final RestaurantRepository restaurantRepository;
+    private final MenuItemService menuItemService;
 
     @Cacheable("restaurants")
     @Transactional(readOnly = true)
@@ -61,6 +64,8 @@ public class RestaurantService {
         Restaurant restaurant = Restaurant.builder()
                 .name(restaurantCreateRequest.name())
                 .ownerId(user.userId())
+                .ownerName(user.name())
+                .ownerEmail(user.email())
                 .phone(restaurantCreateRequest.phone())
                 .address(restaurantCreateRequest.address())
                 .description(restaurantCreateRequest.description())
@@ -173,5 +178,44 @@ public class RestaurantService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "You are not allowed to perform this action.");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminRestaurantResponse> getAllForAdmin() {
+        return restaurantRepository.findAll().stream()
+                .map(this::toAdminRestaurantResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public InternalRestaurantResponse getInternal(UUID id) {
+        Restaurant restaurant = restaurantRepository.findById(id).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND,  "Restaurant not found")
+        );
+
+        return new InternalRestaurantResponse(
+                restaurant.getId(),
+                restaurant.getName(),
+                restaurant.getAddress(),
+                restaurant.getPhone(),
+                restaurant.getOwnerId(),
+                restaurant.getStatus(),
+                menuItemService.getActiveMenuItems(restaurant)
+        );
+    }
+    private AdminRestaurantResponse toAdminRestaurantResponse(Restaurant restaurant) {
+        return new AdminRestaurantResponse(
+                restaurant.getId(),
+                restaurant.getName(),
+                restaurant.getDescription(),
+                restaurant.getAddress(),
+                restaurant.getPhone(),
+                restaurant.getStatus(),
+                restaurant.getOwnerId(),
+                restaurant.getOwnerName(),
+                restaurant.getOwnerEmail(),
+                restaurant.getOwnerPhone(),
+                restaurant.getCreatedAt(),
+                restaurant.getUpdatedAt()
+        );
     }
 }
