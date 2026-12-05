@@ -14,6 +14,8 @@ management:
         include: health
 
 app:
+  status-cache:
+    ttl-ms: ${STATUS_CACHE_TTL_MS:30000}
   services:
     restaurant:
       base-url: ${RESTAURANT_SERVICE_URL:http://localhost:8091}
