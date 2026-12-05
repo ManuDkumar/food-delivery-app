@@ -1,5 +1,7 @@
 package dev.manu.gateway.security;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -19,6 +21,7 @@ import reactor.core.publisher.Mono;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @Component
 public class JwtEdgeFilter implements GlobalFilter, Ordered {
@@ -27,11 +30,14 @@ public class JwtEdgeFilter implements GlobalFilter, Ordered {
             PathPatternParser.defaultInstance.parse("/api/v1/restaurants/{id}"),
             PathPatternParser.defaultInstance.parse("/api/v1/restaurants/{id}/menu")
     );
+    private static final Logger log = LoggerFactory.getLogger(JwtEdgeFilter.class);
 
     private final JwtValidator jwtValidator;
+    private final AccountStatusService accountStatusService;
 
-    public JwtEdgeFilter(JwtValidator jwtValidator) {
+    public JwtEdgeFilter(JwtValidator jwtValidator,  AccountStatusService accountStatusService) {
         this.jwtValidator = jwtValidator;
+        this.accountStatusService = accountStatusService;
     }
 
     @Override
@@ -47,12 +53,41 @@ public class JwtEdgeFilter implements GlobalFilter, Ordered {
             return unauthorized(exchange, "Authentication required");
         }
 
+        String token = header.substring(7);
+        UUID userId;
         try {
-            jwtValidator.parse(header.substring(7));
+            var claims =  jwtValidator.parse(token);
+            userId = UUID.fromString(claims.get("userId",  String.class));
         } catch (Exception e) {
             return unauthorized(exchange, "Invalid or expired token");
         }
-        return chain.filter(exchange);
+        return accountStatusService.statusOf(userId, token)
+                .onErrorResume(e -> {
+                    log.warn("Account status lookup failed for {}: {}", userId, e.toString());
+                    return Mono.just("UNKNOWN");
+                })
+                .flatMap(status -> switch (status) {
+                    case "ACTIVE" -> chain.filter(exchange);
+                    case "UNKNOWN" -> error(exchange, HttpStatus.SERVICE_UNAVAILABLE,
+                            "Account is not active");
+                    default -> error(exchange, HttpStatus.FORBIDDEN, "Account is not active");
+                });
+    }
+
+    private Mono<Void> error(ServerWebExchange exchange, HttpStatus status, String message) {
+        ServerHttpResponse response = exchange.getResponse();
+
+        response.setStatusCode(status);
+        response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+
+        String body = """
+                {"timestamp":"%s","status":"%d","error":"%s","message":"%s","path":"%s"}
+                """.formatted(Instant.now(), status.value(), status.getReasonPhrase(),
+                message, exchange.getRequest().getPath().value().trim());
+
+        DataBuffer buffer = response.bufferFactory().wrap(
+                body.getBytes(StandardCharsets.UTF_8));
+        return response.writeWith(Mono.just(buffer));
     }
 
     private boolean isPublic(HttpMethod method, String path) {

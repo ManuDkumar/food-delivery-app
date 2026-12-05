@@ -1,5 +1,6 @@
 package dev.manu.user_service.service;
 
+import dev.manu.user_service.dto.auth.AccountStatusResponse;
 import dev.manu.user_service.dto.user.ProfileResponse;
 import dev.manu.user_service.dto.user.ProfileUpdateRequest;
 import dev.manu.user_service.entity.User;
@@ -63,5 +64,10 @@ public class UserService {
                 user.getEmail(),
                 user.getPhone(),
                 user.getRole().name());
+    }
+
+    public AccountStatusResponse getStatus() {
+        User user = loadCurrentUser();
+        return new AccountStatusResponse(user.getId(), user.getUserStatus());
     }
 }

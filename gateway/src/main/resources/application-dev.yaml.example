@@ -1,3 +1,5 @@
 app:
   jwt:
     secret: "replace-with-48-byte-base64-secret"
+  status-cache:
+    ttl-ms: 3000

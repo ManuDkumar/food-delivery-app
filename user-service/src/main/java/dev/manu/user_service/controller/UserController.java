@@ -1,5 +1,6 @@
 package dev.manu.user_service.controller;
 
+import dev.manu.user_service.dto.auth.AccountStatusResponse;
 import dev.manu.user_service.dto.user.ProfileResponse;
 import dev.manu.user_service.dto.user.ProfileUpdateRequest;
 import dev.manu.user_service.service.UserService;
@@ -34,4 +35,8 @@ public class UserController {
         return ResponseEntity.status(204).build();
     }
 
+    @GetMapping("/status")
+    public ResponseEntity<AccountStatusResponse> getStatus(){
+        return ResponseEntity.ok(userService.getStatus());
+    }
 }
