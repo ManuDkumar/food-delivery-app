@@ -1,0 +1,27 @@
+server:
+  port: 8093
+
+spring:
+  application:
+    name: order-service
+  profiles:
+    active: dev
+  web:
+    error:
+      include-message: always
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics
+
+app:
+  services:
+    restaurant:
+      base-url: ${RESTAURANT_SERVICE_URL:http://localhost:8091}

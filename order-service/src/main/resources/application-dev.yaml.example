@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/order_service
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:changeme}
+
+app:
+  jwt:
+    secret: "replace-with-48-byte-base64-secret"
